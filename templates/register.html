@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Rejestracja — TeamOps Communicator{% endblock %}
+
+{% block body %}
+<div class="auth-shell">
+    <div class="auth-card">
+        <div class="auth-mark">TeamOps Communicator</div>
+        <h2 class="auth-title">Załóż konto</h2>
+        <p class="auth-subtitle">Dołącz do zespołu w kilka sekund (pierwsze konto otrzymuje rolę Admin)</p>
+
+        <form method="POST" action="{{ url_for('main.register') }}">
+            {{ form.hidden_tag() }}
+
+            <div class="field">
+                <label for="name">Nazwa użytkownika</label>
+                {{ form.name(id="name", placeholder="Jan Kowalski") }}
+                {% for err in form.name.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="field">
+                <label for="email">Email</label>
+                {{ form.email(id="email", placeholder="ty@firma.com") }}
+                {% for err in form.email.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="field">
+                <label for="password">Hasło (min. 6 znaków)</label>
+                {{ form.password(id="password", placeholder="••••••••") }}
+                {% for err in form.password.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+            </div>
+
+            <button type="submit" class="btn btn-primary">Zarejestruj się</button>
+        </form>
+
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="flash-list">
+                {% for message in messages %}
+                    <div class="flash">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% endwith %}
+
+        <div class="auth-footer">
+            Masz już konto? <a href="{{ url_for('main.login') }}">Zaloguj się</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

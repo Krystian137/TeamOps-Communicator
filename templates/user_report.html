@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Raport — {{ user.username }}{% endblock %}
+
+{% block body %}
+{% include "_topbar.html" %}
+
+<div class="report-shell">
+    <div class="section-header-bar">
+        <div>
+            <div class="eyebrow">Raport indywidualny · {{ selected_year }}</div>
+            <h1>{{ user.username }}</h1>
+        </div>
+        <div class="section-controls">
+            <a href="{{ url_for('main.analytics_dashboard') }}" class="btn btn-ghost btn-sm">Dashboard zespołu</a>
+            <a href="{{ url_for('main.export_xlsx') }}" class="btn btn-primary-auto btn-sm">Eksport Excel (.xlsx)</a>
+        </div>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Ukończone punkty ({{ selected_year }})</div>
+            <div class="kpi-value accent">{{ report_data|length }}</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Wysłane wiadomości ({{ selected_year }})</div>
+            <div class="kpi-value">{{ msg_count }}</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Rola w zespole</div>
+            <div class="kpi-value" style="font-size: 1.25rem;">{{ 'Administrator' if user.is_admin else 'Członek zespołu' }}</div>
+        </div>
+    </div>
+
+    <div class="table-card">
+        <div class="table-card-head">
+            <h3>Historia ukończonych elementów checklist</h3>
+        </div>
+        <div class="table-scroll">
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Kanał</th>
+                        <th>Zadanie</th>
+                        <th>Opis punktu</th>
+                        <th>Wykonano</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in report_data %}
+                    <tr>
+                        <td style="font-family: var(--font-mono);">#{{ item.task_id }}</td>
+                        <td>{{ item.channel_name }}</td>
+                        <td><strong>{{ item.task_title }}</strong></td>
+                        <td>{{ item.description }}</td>
+                        <td style="font-family: var(--font-mono); font-size: 0.8rem;">{{ item.completed_at }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" style="color: var(--text-faint);">Brak ukończonych zadań w {{ selected_year }} roku.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ task.title }} — TeamOps Communicator{% endblock %}
+
+{% block body %}
+{% include "_topbar.html" %}
+
+<div class="page-shell">
+    <div class="panel" style="margin-bottom: 1.5rem;">
+        <div class="eyebrow" style="margin-bottom: 0.5rem;">Zadanie #{{ task.id }} · {{ task.channel.name }}</div>
+        <h2 style="margin-bottom: 0.5rem;">{{ task.title }}</h2>
+        <p style="color: var(--text-muted); margin-bottom: 1.25rem;">{{ task.description }}</p>
+
+        <div class="deck-label" style="padding: 0;">Checklista ({{ task.checklist|selectattr('is_completed')|list|length }}/{{ task.checklist|length }})</div>
+        <ul style="list-style: none; padding: 0; margin: 0.5rem 0 1.25rem;">
+            {% for item in task.checklist %}
+            <li style="padding: 0.45rem 0; border-bottom: 1px solid var(--border-soft); display: flex; justify-content: space-between; gap: 1rem;">
+                <span class="{{ 'completed' if item.is_completed }}">{{ item.description }}</span>
+                <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted);">
+                    {% if item.is_completed %}
+                        ✓ {{ item.completed_by.username if item.completed_by else '' }}
+                    {% else %}
+                        w toku
+                    {% endif %}
+                </span>
+            </li>
+            {% else %}
+            <li style="color: var(--text-faint); font-size: 0.85rem;">Brak punktów na checkliście.</li>
+            {% endfor %}
+        </ul>
+
+        <a href="{{ url_for('main.home', channel_id=task.channel_id) }}" class="btn btn-ghost btn-sm">← Wróć do kanału czatu</a>
+    </div>
+
+    <div class="panel">
+        <h3>Komentarze do zadania ({{ messages|length }})</h3>
+        <div style="display: flex; flex-direction: column; gap: 0.65rem; margin: 1rem 0;">
+            {% for msg in messages %}
+            <div class="message" style="max-width: 100%;">
+                <div class="message-meta">
+                    <strong>{{ msg.user.username if msg.user else 'Usunięty użytkownik' }}</strong>
+                    <span class="message-time">{{ msg.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                </div>
+                <span class="message-content">{{ msg.content }}</span>
+            </div>
+            {% else %}
+            <div style="color: var(--text-faint); font-size: 0.85rem;">Brak komentarzy do tego zadania.</div>
+            {% endfor %}
+        </div>
+
+        <form method="POST" action="{{ url_for('main.view_task', task_id=task.id) }}">
+            {{ form.hidden_tag() }}
+            <div class="field">
+                <label for="content">Dodaj komentarz</label>
+                {{ form.content(id="content", placeholder="Wpisz notatkę lub aktualizację statusu…") }}
+            </div>
+            <button type="submit" class="btn btn-primary-auto">Dodaj komentarz</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Panel admina — TeamOps Communicator{% endblock %}
+
+{% block body %}
+{% include "_topbar.html" %}
+
+<div class="admin-shell">
+    <div class="section-header-bar">
+        <div>
+            <div class="eyebrow">Zarządzanie dostępem (RBAC)</div>
+            <h1>Panel administratora</h1>
+        </div>
+        <div class="section-controls">
+            <a href="{{ url_for('main.add_task') }}" class="btn btn-primary-auto btn-sm">+ Nowe zadanie</a>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+        <div class="flash-list">
+            {% for message in messages %}
+                <div class="flash">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% endwith %}
+
+    <div class="user-grid">
+        {% for user in all_users %}
+          <div class="user-card">
+            <h5>{{ user.username }}</h5>
+            <span class="email">{{ user.email }}</span>
+            <span class="badge {{ 'admin' if user.is_admin else 'member' }}">
+                {{ 'Admin' if user.is_admin else 'Członek' }}
+            </span>
+            <div class="user-card-actions">
+                <a href="{{ url_for('main.user_report', user_id=user.id) }}" class="btn btn-ghost btn-sm">Raport</a>
+                {% if user.id != current_user.id %}
+                  <form action="{{ url_for('main.admin_panel_toggle_admin', user_id=user.id) }}" method="POST" style="display:inline;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-ghost btn-sm">
+                          {{ 'Odbierz admina' if user.is_admin else 'Nadaj admina' }}
+                      </button>
+                  </form>
+                  <form action="{{ url_for('main.admin_panel_delete_user', user_id=user.id) }}" method="POST" style="display:inline;"
+                        onsubmit="return confirm('Na pewno usunąć konto {{ user.username }}?');">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-danger btn-sm">Usuń</button>
+                  </form>
+                {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

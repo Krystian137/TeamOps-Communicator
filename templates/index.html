@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}TeamOps Communicator{% endblock %}
+
+{% block body %}
+<div class="auth-shell">
+    <div class="landing-hero">
+        <div class="eyebrow">System online · v2.0</div>
+        <h1>TeamOps Communicator</h1>
+        <p>Kanały zespołowe w czasie rzeczywistym, checklisty zadań i analityka produktywności w jednym miejscu.</p>
+
+        <div class="landing-features">
+            <div class="landing-feature-card">
+                <strong>Czat Real-Time</strong>
+                <span>WebSockets (Socket.IO) z kontrolą dostępu RBAC dla kanałów.</span>
+            </div>
+            <div class="landing-feature-card">
+                <strong>Zadania i Checklisty</strong>
+                <span>Przypisywanie zespołu, śledzenie postępu i log ukończeń.</span>
+            </div>
+            <div class="landing-feature-card">
+                <strong>Analityka i Eksport</strong>
+                <span>Dashboard KPI, wykresy aktywności, CSV i raporty Excel (.xlsx).</span>
+            </div>
+        </div>
+
+        <div class="landing-actions">
+            <a href="{{ url_for('main.login') }}" class="btn btn-primary">Zaloguj się</a>
+            <a href="{{ url_for('main.register') }}" class="btn btn-ghost">Załóż konto</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

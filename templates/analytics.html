@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block title %}Analityka zespołu — TeamOps Communicator{% endblock %}
+
+{% block body %}
+{% include "_topbar.html" %}
+
+<div class="analytics-shell">
+    <div class="section-header-bar">
+        <div>
+            <div class="eyebrow">Business Intelligence · Ops Analytics</div>
+            <h1>Dashboard produktywności zespołu</h1>
+        </div>
+        <div class="section-controls">
+            {% for d in [7, 14, 30, 90] %}
+                <a href="{{ url_for('main.analytics_dashboard', days=d) }}"
+                   class="btn btn-ghost btn-sm {{ 'active' if selected_days == d }}">{{ d }} dni</a>
+            {% endfor %}
+            <a href="{{ url_for('main.export_csv', days=selected_days) }}" class="btn btn-ghost btn-sm">Eksport CSV</a>
+            <a href="{{ url_for('main.export_xlsx', days=selected_days) }}" class="btn btn-primary-auto btn-sm">Eksport Excel (.xlsx)</a>
+        </div>
+    </div>
+
+    {% set k = overview.kpis %}
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Realizacja checklist</div>
+            <div class="kpi-value accent">{{ k.completion_rate }}%</div>
+            <div class="kpi-sub">{{ k.completed_checklist_items }} z {{ k.total_checklist_items }} elementów</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Wiadomości zespołu</div>
+            <div class="kpi-value">{{ k.total_messages }}</div>
+            <div class="kpi-sub">na {{ k.total_channels }} kanałach</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Zadania operacyjne</div>
+            <div class="kpi-value">{{ k.total_tasks }}</div>
+            <div class="kpi-sub">{{ k.pending_checklist_items }} punktów w toku</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Śr. czas realizacji</div>
+            <div class="kpi-value">{{ k.avg_completion_hours }}h</div>
+            <div class="kpi-sub">od utworzenia punktu do ukończenia</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Zespół</div>
+            <div class="kpi-value">{{ k.total_users }}</div>
+            <div class="kpi-sub">aktywnych kont w bazie</div>
+        </div>
+    </div>
+
+    <div class="chart-grid">
+        <div class="chart-card">
+            <h3>Trend aktywności (ostatnie {{ selected_days }} dni)</h3>
+            <div class="chart-sub">Dzienna liczba wysłanych wiadomości vs ukończone elementy checklist</div>
+            <div class="chart-wrap"><canvas id="dailyActivityChart"></canvas></div>
+        </div>
+
+        <div class="chart-card">
+            <h3>Ranking produktywności użytkowników</h3>
+            <div class="chart-sub">Porównanie ukończonych zadań oraz aktywności komunikacyjnej</div>
+            <div class="chart-wrap"><canvas id="userLeaderboardChart"></canvas></div>
+        </div>
+
+        <div class="chart-card">
+            <h3>Postęp realizacji wg kanałów</h3>
+            <div class="chart-sub">Elementy ukończone vs oczekujące w poszczególnych projektach</div>
+            <div class="chart-wrap"><canvas id="channelProgressChart"></canvas></div>
+        </div>
+
+        <div class="chart-card">
+            <h3>Godziny szczytu komunikacji (UTC)</h3>
+            <div class="chart-sub">Rozkład wiadomości w ciągu doby (00:00 – 23:00)</div>
+            <div class="chart-wrap"><canvas id="hourlyChart"></canvas></div>
+        </div>
+    </div>
+
+    <!-- Tabela: produktywność użytkowników -->
+    <div class="table-card">
+        <div class="table-card-head">
+            <h3>Zestawienie członków zespołu</h3>
+            <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted);">Wygenerowano: {{ overview.generated_at }}</span>
+        </div>
+        <div class="table-scroll">
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>Użytkownik</th>
+                        <th>Rola</th>
+                        <th>Przypisane zadania</th>
+                        <th>Ukończone punkty</th>
+                        <th>Wiadomości</th>
+                        <th>Śr. czas (h)</th>
+                        <th>Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in overview.user_leaderboard %}
+                    <tr>
+                        <td><strong>{{ u.username }}</strong></td>
+                        <td><span class="badge {{ 'admin' if u.is_admin else 'member' }}">{{ 'Admin' if u.is_admin else 'Członek' }}</span></td>
+                        <td>{{ u.assigned_tasks }}</td>
+                        <td style="color: var(--accent); font-weight: 600;">{{ u.completed_items }}</td>
+                        <td>{{ u.messages_sent }}</td>
+                        <td>{{ u.avg_completion_hours }}h</td>
+                        <td style="font-family: var(--font-mono);">{{ u.activity_score }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" style="color: var(--text-faint);">Brak danych użytkowników.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tabela: postęp kanałów -->
+    <div class="table-card">
+        <div class="table-card-head">
+            <h3>Postęp projektów / kanałów</h3>
+        </div>
+        <div class="table-scroll">
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>Kanał</th>
+                        <th>Zadania</th>
+                        <th>Ukończone / Wszystkie</th>
+                        <th>Postęp</th>
+                        <th>Wiadomości</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ch in overview.channel_progress %}
+                    <tr>
+                        <td><strong>{{ ch.name }}</strong></td>
+                        <td>{{ ch.task_count }}</td>
+                        <td>{{ ch.completed_items }} / {{ ch.total_items }}</td>
+                        <td>
+                            <span class="progress-bar-track"><span class="progress-bar-fill" style="width: {{ ch.completion_rate }}%;"></span></span>
+                            <span style="font-family: var(--font-mono); font-size: 0.8rem;">{{ ch.completion_rate }}%</span>
+                        </td>
+                        <td>{{ ch.message_count }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" style="color: var(--text-faint);">Brak kanałów w bazie.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tabela: ostatnio ukończone elementy -->
+    <div class="table-card">
+        <div class="table-card-head">
+            <h3>Ostatnio ukończone elementy checklist</h3>
+        </div>
+        <div class="table-scroll">
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>Data ukończenia</th>
+                        <th>Użytkownik</th>
+                        <th>Kanał</th>
+                        <th>Zadanie</th>
+                        <th>Element</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for it in overview.recent_completions %}
+                    <tr>
+                        <td style="font-family: var(--font-mono); font-size: 0.8rem;">{{ it.completed_at }}</td>
+                        <td><strong>{{ it.username }}</strong></td>
+                        <td>{{ it.channel_name }}</td>
+                        <td>{{ it.task_title }}</td>
+                        <td>{{ it.description }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" style="color: var(--text-faint);">Brak ukończonych elementów checklist.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const overview = {{ overview|tojson }};
+const gridColor = 'rgba(132, 148, 166, 0.14)';
+const tickColor = '#8494a6';
+Chart.defaults.color = tickColor;
+Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+
+new Chart(document.getElementById('dailyActivityChart'), {
+    type: 'line',
+    data: {
+        labels: overview.daily_activity.map(d => d.label),
+        datasets: [
+            {
+                label: 'Wiadomości',
+                data: overview.daily_activity.map(d => d.messages),
+                borderColor: '#2dd4bf',
+                backgroundColor: 'rgba(45, 212, 191, 0.14)',
+                fill: true,
+                tension: 0.3,
+            },
+            {
+                label: 'Ukończone punkty',
+                data: overview.daily_activity.map(d => d.completed_items),
+                borderColor: '#f2a541',
+                backgroundColor: 'rgba(242, 165, 65, 0.14)',
+                fill: true,
+                tension: 0.3,
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            x: { grid: { color: gridColor } },
+            y: { beginAtZero: true, grid: { color: gridColor }, ticks: { precision: 0 } }
+        }
+    }
+});
+
+new Chart(document.getElementById('userLeaderboardChart'), {
+    type: 'bar',
+    data: {
+        labels: overview.user_leaderboard.map(u => u.username),
+        datasets: [
+            {
+                label: 'Ukończone checklisty',
+                data: overview.user_leaderboard.map(u => u.completed_items),
+                backgroundColor: '#2dd4bf',
+                borderRadius: 5,
+            },
+            {
+                label: 'Wiadomości',
+                data: overview.user_leaderboard.map(u => u.messages_sent),
+                backgroundColor: '#8388f5',
+                borderRadius: 5,
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, grid: { color: gridColor }, ticks: { precision: 0 } }
+        }
+    }
+});
+
+new Chart(document.getElementById('channelProgressChart'), {
+    type: 'bar',
+    data: {
+        labels: overview.channel_progress.map(c => c.name.replace('Channel: ', '')),
+        datasets: [
+            {
+                label: 'Ukończone',
+                data: overview.channel_progress.map(c => c.completed_items),
+                backgroundColor: '#2dd4bf',
+                borderRadius: 4,
+            },
+            {
+                label: 'Oczekujące',
+                data: overview.channel_progress.map(c => c.pending_items),
+                backgroundColor: '#f2a541',
+                borderRadius: 4,
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { precision: 0 } }
+        }
+    }
+});
+
+new Chart(document.getElementById('hourlyChart'), {
+    type: 'bar',
+    data: {
+        labels: overview.hourly_distribution.map(h => h.hour),
+        datasets: [
+            {
+                label: 'Wiadomości',
+                data: overview.hourly_distribution.map(h => h.messages),
+                backgroundColor: 'rgba(131, 136, 245, 0.78)',
+                borderRadius: 4,
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, grid: { color: gridColor }, ticks: { precision: 0 } }
+        }
+    }
+});
+</script>
+{% endblock %}

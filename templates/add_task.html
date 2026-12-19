@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Nowe zadanie — TeamOps Communicator{% endblock %}
+
+{% block body %}
+{% include "_topbar.html" %}
+
+<div class="page-shell">
+    <div class="panel">
+        <div class="eyebrow" style="margin-bottom: 0.75rem;">Operacje</div>
+        <h2>Utwórz nowe zadanie i kanał</h2>
+
+        <form method="POST" action="{{ url_for('main.add_task') }}">
+            {{ form.hidden_tag() }}
+
+            <div class="field">
+                <label for="title">Tytuł zadania</label>
+                {{ form.title(id="title", placeholder="np. Pipeline ETL sprzedaży Q4") }}
+                {% for err in form.title.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="field">
+                <label for="description">Opis</label>
+                {{ form.description(id="description", placeholder="Opisz cel i kryteria ukończenia zadania…") }}
+                {% for err in form.description.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="field">
+                <label>Checklista</label>
+                <div id="checklist-container" class="checklist-container">
+                    {% for checklist_item in form.checklist %}
+                        <div>
+                            {{ checklist_item(placeholder="Element checklisty") }}
+                        </div>
+                    {% endfor %}
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="addChecklistField()">+ Dodaj punkt</button>
+            </div>
+
+            <div class="field">
+                <label>Przypisz członków zespołu</label>
+                <div class="user-checkbox-grid">
+                    {% for user_id, user_name in form.users.choices %}
+                        <label for="user_{{ user_id }}">
+                            <input type="checkbox" name="users" value="{{ user_id }}" id="user_{{ user_id }}">
+                            {{ user_name }}
+                        </label>
+                    {% endfor %}
+                </div>
+                {% for err in form.users.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+            </div>
+
+            <button type="submit" class="btn btn-primary">Utwórz zadanie</button>
+        </form>
+
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="flash-list">
+                {% for message in messages %}
+                    <div class="flash">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% endwith %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function addChecklistField() {
+    const container = document.getElementById('checklist-container');
+    const index = container.children.length;
+    const wrapper = document.createElement('div');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.name = `checklist-${index}`;
+    input.placeholder = 'Element checklisty';
+    input.required = true;
+    wrapper.appendChild(input);
+    container.appendChild(wrapper);
+}
+</script>
+{% endblock %}
